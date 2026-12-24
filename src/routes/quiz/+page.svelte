@@ -449,9 +449,8 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		height: 100vh;
-		height: 100dvh;
-		overflow: hidden;
+		min-height: 100dvh;
+		overflow: visible;
 		padding: 0.75rem 1rem;
 		box-sizing: border-box;
 		background: radial-gradient(circle at 50% 20%, #1e3a8a 0%, #020617 70%);
@@ -534,11 +533,14 @@
 
 	.plate {
 		position: relative;
-		flex: 1;
-		min-height: 0;
-		overflow: hidden;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		flex: none;
+		padding: 1rem;
+		overflow: visible;
 		border: 2px solid rgba(96, 165, 250, 0.55);
-		border-radius: 50% / 20%;
+		border-radius: 1.5rem;
 		background: radial-gradient(circle at 50% 45%, #1e3a8a 0%, #1e1b4b 45%, #020617 100%);
 		box-shadow: inset 0 0 60px rgba(59, 130, 246, 0.25), 0 0 30px rgba(0, 0, 0, 0.4);
 	}
@@ -553,12 +555,9 @@
 	}
 
 	.central-pool {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		z-index: 3;
-		width: 28%;
-		transform: translate(-50%, -50%);
+		position: static;
+		grid-column: 1 / -1;
+		width: auto;
 		padding: 0.55rem;
 		border: 2px dashed #60a5fa;
 		border-radius: 0.75rem;
@@ -650,19 +649,16 @@
 	}
 
 	.options {
-		position: absolute;
-		inset: 0;
-		z-index: 2;
-		pointer-events: none;
+		display: contents;
 	}
 
 	.option {
-		position: absolute;
+		position: static;
 		display: flex;
 		flex-direction: column;
 		gap: 0.35rem;
-		width: 32%;
-		height: 40%;
+		width: auto;
+		height: auto;
 		padding: 0.5rem;
 		box-sizing: border-box;
 		border: 1px solid #3b82f6;
@@ -673,23 +669,23 @@
 	}
 
 	.option:nth-child(1) {
-		left: 4%;
-		top: 7%;
+		grid-column: 1;
+		grid-row: 2;
 	}
 
 	.option:nth-child(2) {
-		right: 4%;
-		top: 7%;
+		grid-column: 2;
+		grid-row: 2;
 	}
 
 	.option:nth-child(3) {
-		left: 4%;
-		bottom: 7%;
+		grid-column: 1;
+		grid-row: 3;
 	}
 
 	.option:nth-child(4) {
-		right: 4%;
-		bottom: 7%;
+		grid-column: 2;
+		grid-row: 3;
 	}
 
 	.option.correct {
@@ -894,8 +890,33 @@
 			display: none;
 		}
 
+		.plate {
+			grid-template-columns: 1fr;
+		}
+
 		.central-pool {
+			grid-column: 1;
 			padding: 0.35rem;
+		}
+
+		.option:nth-child(1) {
+			grid-column: 1;
+			grid-row: 2;
+		}
+
+		.option:nth-child(2) {
+			grid-column: 1;
+			grid-row: 3;
+		}
+
+		.option:nth-child(3) {
+			grid-column: 1;
+			grid-row: 4;
+		}
+
+		.option:nth-child(4) {
+			grid-column: 1;
+			grid-row: 5;
 		}
 
 		.option {
