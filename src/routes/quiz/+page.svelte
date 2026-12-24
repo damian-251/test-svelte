@@ -1,15 +1,20 @@
 <script>
+	import { onMount } from 'svelte';
 	import { questions } from './questions.js';
 	import {
+		BET_BLOCK,
 		canReveal as canRevealAllocation,
 		equalAllocation,
+		isValidAllocation,
 		settleAllocation,
 		STARTING_MONEY,
+		selectQuestions,
 		totalAllocation
 	} from './quiz.js';
 
 	const letters = ['A', 'B', 'C', 'D'];
 
+	let gameQuestions = questions.slice(0, 10);
 	let questionIndex = 0;
 	let money = STARTING_MONEY;
 	let allocations = equalAllocation(money);
@@ -17,16 +22,23 @@
 	let finished = false;
 	let lastResult = /** @type {{ correctIndex: number, kept: number, lost: number } | null} */ (null);
 
-	$: question = questions[questionIndex];
+	$: question = gameQuestions[questionIndex];
+	$: difficultyLabel = question.difficulty === 1 ? 'Fácil' : question.difficulty === 2 ? 'Media' : 'Difícil';
 	$: totalAllocated = totalAllocation(allocations);
 	$: canReveal = canRevealAllocation(allocations, money);
-	$: allocationMessage =
-		totalAllocated === money
+	$: invalidAllocation = allocations.some((value) => !isValidAllocation(value));
+	$: allocationMessage = invalidAllocation
+		? `Usa bloques de ${BET_BLOCK} €: 0 para no apostar o un mínimo de ${BET_BLOCK} €.`
+		: totalAllocated === money
 			? 'Reparto completo. Ya puedes revelar la respuesta.'
 			: totalAllocated > money
 				? `Has repartido ${totalAllocated - money} € de más.`
 				: `Te faltan ${money - totalAllocated} € por repartir.`;
-	$: progress = ((questionIndex + (revealed ? 1 : 0)) / questions.length) * 100;
+	$: progress = ((questionIndex + (revealed ? 1 : 0)) / gameQuestions.length) * 100;
+
+	onMount(() => {
+		gameQuestions = selectQuestions(questions);
+	});
 
 	function setEqualAllocation() {
 		if (!revealed && !finished) allocations = equalAllocation(money);
@@ -51,7 +63,7 @@
 	function nextQuestion() {
 		if (!revealed) return;
 
-		if (money <= 0 || questionIndex === questions.length - 1) {
+		if (money <= 0 || questionIndex === gameQuestions.length - 1) {
 			finished = true;
 			return;
 		}
@@ -63,6 +75,7 @@
 	}
 
 	function restart() {
+		gameQuestions = selectQuestions(questions);
 		questionIndex = 0;
 		money = STARTING_MONEY;
 		allocations = equalAllocation(money);
@@ -84,7 +97,7 @@
 			<h1>¿Cuánto dinero te llevas?</h1>
 			<p>
 				Empiezas con {STARTING_MONEY} €. Reparte todo entre las cuatro opciones: solo conservas lo
-				apostado en la respuesta correcta. Después de 10 preguntas, te llevas lo que quede.
+				apostado en la respuesta correcta. Las apuestas son en bloques de {BET_BLOCK} €: 0 para no apostar o un mínimo de {BET_BLOCK} €. Después de {gameQuestions.length} preguntas, te llevas lo que quede.
 			</p>
 		</div>
 		<a href="/">← Volver</a>
@@ -94,7 +107,7 @@
 		<section class="final-card" aria-live="polite">
 			<span class="eyebrow">Partida terminada</span>
 			<h2>Te llevas {money} €</h2>
-			<p>Has llegado a la pregunta {questionIndex + 1} de {questions.length}.</p>
+			<p>Has llegado a la pregunta {questionIndex + 1} de {gameQuestions.length}.</p>
 			{#if lastResult}
 				<p>La última respuesta correcta fue “{question.options[question.correct]}”.</p>
 			{/if}
@@ -102,7 +115,7 @@
 		</section>
 	{:else}
 		<div class="game-status">
-			<span>Pregunta {questionIndex + 1} de {questions.length}</span>
+			<span>Pregunta {questionIndex + 1} de {gameQuestions.length} · {difficultyLabel}</span>
 			<strong>{money} €</strong>
 		</div>
 		<div class="progress" aria-hidden="true"><span style="width: {progress}%"></span></div>
@@ -131,7 +144,7 @@
 										type="number"
 										min="0"
 										max={money}
-										step="1"
+										step={BET_BLOCK}
 										bind:value={allocations[index]}
 									/>
 									<span>€</span>
@@ -152,7 +165,7 @@
 					<button class="secondary" type="button" on:click={setEqualAllocation}>
 						Reparto equitativo
 					</button>
-					<p class:error={totalAllocated !== money}>{allocationMessage}</p>
+					<p class:error={totalAllocated !== money || invalidAllocation}>{allocationMessage}</p>
 				</div>
 				<button class="primary reveal" type="button" on:click={revealAnswer} disabled={!canReveal}>
 					Revelar respuesta
@@ -164,7 +177,7 @@
 						Te quedas con <strong>{lastResult.kept} €</strong> y pierdes {lastResult.lost} €.
 					</p>
 					<button class="primary" type="button" on:click={nextQuestion}>
-						{money <= 0 || questionIndex === questions.length - 1
+						{money <= 0 || questionIndex === gameQuestions.length - 1
 							? 'Ver resultado final'
 							: 'Siguiente pregunta'}
 					</button>
