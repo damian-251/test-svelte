@@ -17,6 +17,27 @@
 		}
 	];
 
+	const demos = [
+		{
+			href: '/wordle',
+			icon: '🌍',
+			title: 'Wordle en castellano',
+			text: 'Seis intentos, teclado físico y virtual, y un diccionario de demostración.'
+		},
+		{
+			href: '/sudoku',
+			icon: '🧠',
+			title: 'Sudoku interactivo',
+			text: 'Tres dificultades, conflictos reactivos y control con teclado.'
+		},
+		{
+			href: '/stores',
+			icon: '✅',
+			title: 'Stores reactivos',
+			text: 'Una lista de tareas con stores, filtros y persistencia local.'
+		}
+	];
+
 	let name = '';
 	let count = 0;
 
@@ -97,9 +118,30 @@
 		</div>
 	</section>
 
+	<section class="features" aria-labelledby="demos-title">
+		<div class="section-heading">
+			<span class="section-number">02</span>
+			<div>
+				<h2 id="demos-title">Juegos y demos</h2>
+				<p>Prueba componentes, estado reactivo y stores en proyectos interactivos.</p>
+			</div>
+		</div>
+
+		<div class="feature-grid">
+			{#each demos as demo}
+				<a class="feature-card demo-card" href={demo.href}>
+					<span class="feature-icon" aria-hidden="true">{demo.icon}</span>
+					<h3>{demo.title}</h3>
+					<p>{demo.text}</p>
+					<span class="demo-link">Abrir →</span>
+				</a>
+			{/each}
+		</div>
+	</section>
+
 	<section class="code-section" aria-labelledby="code-title">
 		<div class="code-copy">
-			<span class="section-number">02</span>
+			<span class="section-number">03</span>
 			<h2 id="code-title">El estado manda. La UI sigue.</h2>
 			<p>
 				Esto es todo lo que necesitas para calcular el doble del contador. Svelte reacciona a
@@ -447,6 +489,28 @@
 		color: #536078;
 		font-size: 0.92rem;
 		line-height: 1.6;
+	}
+
+	.demo-card {
+		display: block;
+		color: inherit;
+		text-decoration: none;
+		transition: transform 160ms ease, box-shadow 160ms ease;
+	}
+
+	.demo-card:hover {
+		color: inherit;
+		transform: translateY(-3px);
+		box-shadow: 0 16px 36px rgba(23, 32, 51, 0.1);
+		text-decoration: none;
+	}
+
+	.demo-link {
+		display: inline-block;
+		margin-top: 1rem;
+		color: #ff3e00;
+		font-size: 0.85rem;
+		font-weight: 800;
 	}
 
 	.code-section {
