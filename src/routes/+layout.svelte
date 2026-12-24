@@ -1,18 +1,25 @@
 <script>
+	import { page } from '$app/stores';
 	import Header from './Header.svelte';
 	import './styles.css';
+
+	$: isQuiz = $page.url.pathname.startsWith('/quiz');
 </script>
 
 <div class="app">
-	<Header />
+	{#if !isQuiz}
+		<Header />
+	{/if}
 
-	<main>
+	<main class:quiz-main={isQuiz}>
 		<slot />
 	</main>
 
-	<footer>
-		<p>visit <a href="https://kit.svelte.dev">kit.svelte.dev</a> to learn SvelteKit</p>
-	</footer>
+	{#if !isQuiz}
+		<footer>
+			<p>visit <a href="https://kit.svelte.dev">kit.svelte.dev</a> to learn SvelteKit</p>
+		</footer>
+	{/if}
 </div>
 
 <style>
@@ -31,6 +38,11 @@
 		max-width: 64rem;
 		margin: 0 auto;
 		box-sizing: border-box;
+	}
+
+	main.quiz-main {
+		padding: 0;
+		max-width: none;
 	}
 
 	footer {
