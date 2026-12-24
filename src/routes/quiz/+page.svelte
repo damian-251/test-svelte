@@ -49,10 +49,10 @@
 	$: canReveal = canRevealAllocation(allocations, money);
 	$: allocationMessage =
 		totalAllocated === money
-			? 'Reparto completo. Ya puedes revelar la respuesta.'
+			? 'Reparto completo'
 			: totalAllocated > money
-				? `Has repartido ${totalAllocated - money} € de más.`
-				: `Te faltan ${money - totalAllocated} € por repartir.`;
+				? `Has repartido ${totalAllocated - money} € de más`
+				: `Te faltan ${money - totalAllocated} € por repartir`;
 	$: progress = ((questionIndex + (revealed ? 1 : 0)) / gameQuestions.length) * 100;
 
 	onMount(() => {
@@ -210,7 +210,7 @@
 
 <svelte:head>
 	<title>Al Tú: reto del dinero · Svelte</title>
-	<meta name="description" content="Juego de preguntas en castellano con bloques de dinero arrastrables y animaciones." />
+	<meta name="description" content="Juego de preguntas con un plato circular y bloques de dinero arrastrables." />
 </svelte:head>
 
 <div class="quiz-page">
@@ -218,13 +218,8 @@
 		<div>
 			<span class="eyebrow">Al Tú · Reto del dinero</span>
 			<h1>¿Cuánto dinero te llevas?</h1>
-			<p>
-				Arrastra bloques de {BET_BLOCK} € desde la banca central a cada opción. Al revelar, las
-				apuestas incorrectas desaparecen y las correctas vuelven al centro. Después de
-				{gameQuestions.length} preguntas, te llevas lo que quede.
-			</p>
 		</div>
-		<a href="/">← Volver</a>
+		<a href="/" aria-label="Volver al inicio">← Volver</a>
 	</header>
 
 	{#if finished}
@@ -243,15 +238,14 @@
 			<strong>{money} €</strong>
 		</div>
 		<div class="progress" aria-hidden="true"><span style="width: {progress}%"></span></div>
+		<div class="question-banner"><h2>{question.question}</h2></div>
 
-		<section class="question-card">
-			<h2>{question.question}</h2>
-
+		<div class="plate">
 			<div
-				role="group"
-				aria-label="Banca central"
 				class="central-pool"
 				class:drag-over={dragOverLocation === -1}
+				role="group"
+				aria-label="Banca central"
 				on:dragover={allowDrop}
 				on:dragenter={() => (dragOverLocation = -1)}
 				on:dragleave={() => (dragOverLocation = null)}
@@ -268,7 +262,7 @@
 						on:click={() => placeSelected(-1)}
 						disabled={selectedBlockId === null || revealed || finished}
 					>
-						Soltar en el centro
+						Soltar
 					</button>
 				</div>
 				<div class="central-blocks">
@@ -289,7 +283,7 @@
 							{BET_BLOCK}€
 						</button>
 					{:else}
-						<p class="empty-pool">Arrastra aquí los bloques o usa “Soltar en el centro”.</p>
+						<p class="empty-pool">Arrastra aquí los bloques.</p>
 					{/each}
 				</div>
 			</div>
@@ -308,10 +302,10 @@
 
 						<div class="option-play">
 							<div
-								role="group"
-								aria-label={`Opción ${letters[index]}`}
 								class="option-blocks"
 								class:drag-over={dragOverLocation === index}
+								role="group"
+								aria-label={`Opción ${letters[index]}`}
 								on:dragover={allowDrop}
 								on:dragenter={() => (dragOverLocation = index)}
 								on:dragleave={() => (dragOverLocation = null)}
@@ -335,15 +329,15 @@
 									</button>
 								{:else}
 									<span class="empty-zone">
-										{revealed ? 'Bloques recuperados' : `Suelta aquí bloques de ${BET_BLOCK} €`}
+										{revealed ? 'Recuperados' : `Suelta ${BET_BLOCK} €`}
 									</span>
 								{/each}
 							</div>
 
 							{#if !revealed}
 								<div class="option-actions">
-									<span>{optionBlocks[index].length * BET_BLOCK} € apostados</span>
-									<button type="button" on:click={() => betAll(index)}>Todo aquí</button>
+									<span>{optionBlocks[index].length * BET_BLOCK} €</span>
+									<button type="button" on:click={() => betAll(index)}>Todo</button>
 									<button
 										type="button"
 										on:click={() => placeSelected(index)}
@@ -353,30 +347,28 @@
 									</button>
 								</div>
 							{:else if index === question.correct}
-								<span class="option-result correct-text">Respuesta correcta · los bloques vuelven al centro</span>
+								<span class="option-result correct-text">Correcta · vuelven al centro</span>
 							{:else}
-								<span class="option-result">Opción incorrecta · los bloques desaparecen</span>
+								<span class="option-result">Incorrecta · desaparecen</span>
 							{/if}
 						</div>
 					</div>
 				{/each}
 			</div>
+		</div>
 
+		<div class="game-controls">
 			{#if !revealed}
-				<div class="allocation-actions">
-					<button class="secondary" type="button" on:click={setEqualAllocation}>
-						Reparto equitativo
-					</button>
-					<p class:error={totalAllocated !== money}>{allocationMessage}</p>
-				</div>
+				<button class="secondary" type="button" on:click={setEqualAllocation}>Reparto equitativo</button>
+				<p class:error={totalAllocated !== money}>{allocationMessage}</p>
 				<button class="primary reveal" type="button" on:click={revealAnswer} disabled={!canReveal}>
 					Revelar respuesta
 				</button>
 			{:else if lastResult}
 				<div class="result-panel" aria-live="polite">
-					<p>La respuesta correcta es <strong>{question.options[question.correct]}</strong>.</p>
 					<p>
-						Te quedas con <strong>{lastResult.kept} €</strong> y pierdes {lastResult.lost} €.
+						<strong>{question.options[question.correct]}</strong> · Te quedas con
+						<strong>{lastResult.kept} €</strong> y pierdes {lastResult.lost} €.
 					</p>
 					<button class="primary" type="button" on:click={nextQuestion}>
 						{money <= 0 || questionIndex === gameQuestions.length - 1
@@ -385,53 +377,51 @@
 					</button>
 				</div>
 			{/if}
-		</section>
+		</div>
 	{/if}
 </div>
 
 <style>
 	.quiz-page {
+		display: flex;
+		flex-direction: column;
 		width: 100%;
-		max-width: 58rem;
-		margin: 0 auto;
-		padding: 2rem 0 4rem;
-		color: #172033;
+		height: 100vh;
+		height: 100dvh;
+		overflow: hidden;
+		padding: 0.75rem 1rem;
+		box-sizing: border-box;
+		background: radial-gradient(circle at 50% 20%, #1e3a8a 0%, #020617 70%);
+		color: white;
 	}
 
 	.game-header {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 1.5rem;
+		gap: 0.75rem;
+		flex-shrink: 0;
 	}
 
 	.eyebrow {
-		color: #ff3e00;
-		font-size: 0.75rem;
+		color: #93c5fd;
+		font-size: 0.65rem;
 		font-weight: 800;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
 
-	h1,
-	.final-card h2 {
-		margin: 0.4rem 0;
-		font-size: clamp(2rem, 6vw, 3rem);
-		letter-spacing: -0.04em;
-		text-align: left;
-	}
-
-	.game-header p {
-		max-width: 46rem;
-		margin: 0;
-		color: #536078;
-		line-height: 1.6;
+	h1 {
+		margin: 0.15rem 0 0;
+		font-size: clamp(1.15rem, 2.5vw, 1.8rem);
+		letter-spacing: -0.03em;
 	}
 
 	.game-header a {
-		flex-shrink: 0;
+		color: #cbd5e1;
+		font-size: 0.8rem;
 		font-weight: 700;
+		text-decoration: none;
 	}
 
 	.game-status {
@@ -439,21 +429,24 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-bottom: 0.65rem;
-		color: #536078;
+		flex-shrink: 0;
+		margin-top: 0.35rem;
+		color: #cbd5e1;
+		font-size: 0.78rem;
 		font-weight: 700;
 	}
 
 	.game-status strong {
-		color: #ff3e00;
-		font-size: 1.35rem;
+		color: #fbbf24;
+		font-size: 1rem;
 	}
 
 	.progress {
-		height: 0.45rem;
+		height: 0.3rem;
+		flex-shrink: 0;
 		overflow: hidden;
 		border-radius: 999px;
-		background: #e5e7eb;
+		background: #1e293b;
 	}
 
 	.progress span {
@@ -464,88 +457,106 @@
 		transition: width 200ms ease;
 	}
 
-	.question-card,
-	.final-card {
-		margin-top: 1.5rem;
-		padding: 1.5rem;
-		border: 1px solid rgba(23, 32, 51, 0.08);
-		border-radius: 1rem;
-		background: rgba(255, 255, 255, 0.65);
-		box-shadow: 0 10px 30px rgba(23, 32, 51, 0.04);
+	.question-banner {
+		flex-shrink: 0;
+		margin: 0.45rem 0;
+		text-align: center;
 	}
 
-	.question-card h2 {
-		margin: 0 0 1.25rem;
-		font-size: clamp(1.35rem, 4vw, 2rem);
+	.question-banner h2 {
+		margin: 0;
+		font-size: clamp(0.95rem, 2vw, 1.35rem);
 		line-height: 1.25;
-		text-align: left;
+	}
+
+	.plate {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+		border: 2px solid rgba(96, 165, 250, 0.55);
+		border-radius: 50% / 20%;
+		background: radial-gradient(circle at 50% 45%, #1e3a8a 0%, #1e1b4b 45%, #020617 100%);
+		box-shadow: inset 0 0 60px rgba(59, 130, 246, 0.25), 0 0 30px rgba(0, 0, 0, 0.4);
+	}
+
+	.plate::before {
+		content: '';
+		position: absolute;
+		inset: 4%;
+		border: 1px solid rgba(147, 197, 253, 0.25);
+		border-radius: inherit;
+		pointer-events: none;
 	}
 
 	.central-pool {
-		margin-bottom: 1.25rem;
-		padding: 1rem;
-		border: 2px dashed #374151;
-		border-radius: 0.85rem;
-		background: #111827;
-		color: white;
-		transition: border-color 160ms ease, background 160ms ease;
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		z-index: 3;
+		width: 28%;
+		transform: translate(-50%, -50%);
+		padding: 0.55rem;
+		border: 2px dashed #60a5fa;
+		border-radius: 0.75rem;
+		background: rgba(2, 6, 23, 0.92);
+		box-shadow: 0 0 25px rgba(59, 130, 246, 0.35);
 	}
 
 	.central-pool.drag-over,
 	.option-blocks.drag-over {
-		border-color: #ff3e00;
-		background: #1f2937;
+		border-color: #fbbf24;
+		background: #1e3a8a;
 	}
 
 	.pool-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 0.75rem;
+		gap: 0.35rem;
+		margin-bottom: 0.4rem;
 	}
 
 	.pool-header h3 {
 		margin: 0;
-		font-size: 1rem;
+		font-size: 0.75rem;
 	}
 
 	.pool-header p {
-		margin: 0.2rem 0 0;
-		color: #9ca3af;
-		font-size: 0.85rem;
+		margin: 0.1rem 0 0;
+		color: #93c5fd;
+		font-size: 0.65rem;
 	}
 
 	.central-blocks,
 	.option-blocks {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.45rem;
+		gap: 0.25rem;
 	}
 
 	.central-blocks {
-		min-height: 3.5rem;
+		min-height: 2.5rem;
 	}
 
 	.money-block {
-		width: 3.5rem;
-		height: 2.25rem;
+		width: clamp(1.4rem, 3vw, 3.5rem);
+		height: clamp(1rem, 2vw, 2.25rem);
 		padding: 0;
 		border: 1px solid #d97706;
-		border-radius: 0.45rem;
+		border-radius: 0.35rem;
 		background: linear-gradient(135deg, #fbbf24, #f59e0b);
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
 		color: #422006;
 		font: inherit;
-		font-size: 0.8rem;
+		font-size: clamp(0.5rem, 1vw, 0.8rem);
 		font-weight: 900;
 		cursor: grab;
-		transition: transform 160ms ease, box-shadow 160ms ease;
+		transition: transform 160ms ease;
 	}
 
 	.money-block:hover {
 		transform: translateY(-2px);
-		box-shadow: 0 7px 14px rgba(0, 0, 0, 0.22);
 	}
 
 	.money-block:active {
@@ -553,8 +564,8 @@
 	}
 
 	.money-block.selected {
-		outline: 3px solid #ff3e00;
-		outline-offset: 2px;
+		outline: 2px solid #ff3e00;
+		outline-offset: 1px;
 	}
 
 	.money-block.disappearing {
@@ -571,47 +582,78 @@
 
 	.empty-pool,
 	.empty-zone {
-		color: #9ca3af;
-		font-size: 0.8rem;
+		color: #93c5fd;
+		font-size: 0.65rem;
 	}
 
 	.options {
-		display: grid;
-		gap: 0.75rem;
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
 	}
 
 	.option {
+		position: absolute;
 		display: flex;
 		flex-direction: column;
-		align-items: stretch;
-		gap: 0.85rem;
-		padding: 1rem;
-		border: 1px solid #cbd5e1;
-		border-radius: 0.75rem;
-		background: white;
-		transition: border-color 160ms ease, background 160ms ease;
+		gap: 0.35rem;
+		width: 34%;
+		max-height: 43%;
+		padding: 0.5rem;
+		box-sizing: border-box;
+		border: 1px solid #3b82f6;
+		border-radius: 0.65rem;
+		background: linear-gradient(145deg, rgba(30, 64, 175, 0.96), rgba(15, 23, 42, 0.96));
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+		pointer-events: auto;
+	}
+
+	.option:nth-child(1) {
+		left: 2%;
+		top: 4%;
+		transform: rotate(-2deg);
+	}
+
+	.option:nth-child(2) {
+		right: 2%;
+		top: 4%;
+		transform: rotate(2deg);
+	}
+
+	.option:nth-child(3) {
+		left: 2%;
+		bottom: 4%;
+		transform: rotate(2deg);
+	}
+
+	.option:nth-child(4) {
+		right: 2%;
+		bottom: 4%;
+		transform: rotate(-2deg);
 	}
 
 	.option.correct {
-		border-color: #16a34a;
-		background: #f0fdf4;
+		border-color: #34d399;
+		background: linear-gradient(145deg, rgba(6, 78, 59, 0.96), rgba(15, 23, 42, 0.96));
 	}
 
 	.option.incorrect {
-		border-color: #e5e7eb;
-		background: #f8fafc;
-		opacity: 0.7;
+		border-color: #475569;
+		opacity: 0.65;
 	}
 
 	.option-text {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.35rem;
 	}
 
 	.option-text p {
 		margin: 0;
+		font-size: clamp(0.65rem, 1.2vw, 0.9rem);
 		font-weight: 700;
+		line-height: 1.2;
 	}
 
 	.letter {
@@ -619,51 +661,51 @@
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 0.5rem;
-		background: #ffedd5;
-		color: #b83200;
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 0.35rem;
+		background: #dbeafe;
+		color: #1e3a8a;
+		font-size: 0.7rem;
 		font-weight: 800;
 	}
 
 	.option-play {
 		display: grid;
-		gap: 0.65rem;
+		gap: 0.35rem;
 	}
 
 	.option-blocks {
-		min-height: 4rem;
-		padding: 0.65rem;
-		border: 2px dashed #cbd5e1;
-		border-radius: 0.65rem;
-		background: #f8fafc;
-		transition: border-color 160ms ease, background 160ms ease;
+		min-height: 2.5rem;
+		padding: 0.35rem;
+		border: 1px dashed #60a5fa;
+		border-radius: 0.45rem;
+		background: rgba(2, 6, 23, 0.45);
 	}
 
 	.option-actions {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		gap: 0.25rem;
 	}
 
 	.option-actions > span {
 		margin-right: auto;
-		color: #536078;
-		font-size: 0.8rem;
+		color: #fbbf24;
+		font-size: 0.65rem;
 		font-weight: 700;
 	}
 
 	.option-actions button,
 	.secondary {
-		padding: 0.5rem 0.65rem;
-		border: 1px solid #cbd5e1;
-		border-radius: 0.45rem;
-		background: #f8fafc;
-		color: #172033;
+		padding: 0.25rem 0.4rem;
+		border: 1px solid #60a5fa;
+		border-radius: 0.35rem;
+		background: #1e3a8a;
+		color: white;
 		font: inherit;
-		font-size: 0.75rem;
+		font-size: 0.6rem;
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -675,42 +717,45 @@
 	}
 
 	.option-result {
-		color: #6b7280;
-		font-size: 0.78rem;
+		color: #cbd5e1;
+		font-size: 0.62rem;
 		font-weight: 700;
 	}
 
 	.correct-text {
-		color: #16a34a;
+		color: #34d399;
 	}
 
-	.allocation-actions {
+	.game-controls {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-top: 1.25rem;
+		justify-content: center;
+		gap: 0.5rem;
+		flex-shrink: 0;
+		min-height: 2.5rem;
+		margin-top: 0.5rem;
 	}
 
-	.allocation-actions p {
+	.game-controls p {
 		margin: 0;
-		color: #536078;
-		font-size: 0.85rem;
-		text-align: right;
+		color: #cbd5e1;
+		font-size: 0.7rem;
+		text-align: center;
 	}
 
-	.allocation-actions p.error {
-		color: #b91c1c;
+	.game-controls p.error {
+		color: #fca5a5;
 		font-weight: 700;
 	}
 
 	.primary {
-		padding: 0.75rem 1.1rem;
+		padding: 0.5rem 0.8rem;
 		border: 0;
-		border-radius: 0.6rem;
+		border-radius: 0.45rem;
 		background: #ff3e00;
 		color: white;
 		font: inherit;
+		font-size: 0.75rem;
 		font-weight: 800;
 		cursor: pointer;
 	}
@@ -721,62 +766,95 @@
 	}
 
 	.reveal {
-		display: block;
-		width: 100%;
-		margin-top: 1rem;
+		white-space: nowrap;
 	}
 
 	.result-panel {
-		margin-top: 1.25rem;
-		padding: 1rem;
-		border-radius: 0.75rem;
-		background: #fff7ed;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		padding: 0.4rem 0.6rem;
+		border-radius: 0.5rem;
+		background: rgba(30, 58, 138, 0.8);
 	}
 
 	.result-panel p {
-		margin: 0 0 0.5rem;
-		color: #536078;
+		margin: 0;
 	}
 
 	.result-panel strong {
-		color: #172033;
-	}
-
-	.result-panel .primary {
-		margin-top: 0.5rem;
+		color: #fbbf24;
 	}
 
 	.final-card {
+		width: min(90%, 32rem);
+		margin: auto;
+		padding: 1.5rem;
+		border: 1px solid #3b82f6;
+		border-radius: 1rem;
+		background: rgba(15, 23, 42, 0.9);
 		text-align: center;
 	}
 
 	.final-card h2 {
-		color: #ff3e00;
-		font-size: clamp(2.5rem, 8vw, 4rem);
-		text-align: center;
+		margin: 0.4rem 0;
+		color: #fbbf24;
+		font-size: clamp(2rem, 6vw, 3.5rem);
 	}
 
 	.final-card p {
-		color: #536078;
+		color: #cbd5e1;
 	}
 
 	.final-card .primary {
-		margin-top: 1rem;
+		margin-top: 0.75rem;
 	}
 
-	@media (max-width: 640px) {
-		.game-header,
-		.allocation-actions,
-		.pool-header {
-			flex-direction: column;
+	@media (max-width: 700px) {
+		.quiz-page {
+			padding: 0.5rem;
 		}
 
-		.allocation-actions p {
-			text-align: left;
+		.game-header .eyebrow {
+			display: none;
 		}
 
-		.money-block {
-			width: 3.1rem;
+		.central-pool {
+			width: 30%;
+			padding: 0.35rem;
+		}
+
+		.option {
+			width: 33%;
+			padding: 0.35rem;
+		}
+
+		.option-actions button:nth-of-type(2) {
+			display: none;
+		}
+
+		.game-controls {
+			flex-wrap: wrap;
+		}
+	}
+
+	@media (max-height: 600px) {
+		.game-header h1 {
+			font-size: 1rem;
+		}
+
+		.question-banner {
+			margin: 0.25rem 0;
+		}
+
+		.question-banner h2 {
+			font-size: 0.9rem;
+		}
+
+		.game-controls {
+			min-height: 2rem;
+			margin-top: 0.25rem;
 		}
 	}
 </style>
