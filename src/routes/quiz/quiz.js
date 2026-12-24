@@ -1,12 +1,18 @@
 export const STARTING_MONEY = 1000;
+export const BET_BLOCK = 50;
 
 /** @param {number} money */
 export function equalAllocation(money) {
-	const safeMoney = Math.max(0, Math.floor(money));
-	const base = Math.floor(safeMoney / 4);
-	const remainder = safeMoney % 4;
+	const totalBlocks = Math.floor(Math.max(0, money) / BET_BLOCK);
+	const base = Math.floor(totalBlocks / 4);
+	const remainder = totalBlocks % 4;
 
-	return [0, 1, 2, 3].map((index) => base + (index < remainder ? 1 : 0));
+	return [0, 1, 2, 3].map((index) => (base + (index < remainder ? 1 : 0)) * BET_BLOCK);
+}
+
+/** @param {number} value */
+export function isValidAllocation(value) {
+	return Number.isInteger(value) && value >= 0 && value % BET_BLOCK === 0;
 }
 
 /** @param {number[]} allocations */
@@ -21,7 +27,7 @@ export function totalAllocation(allocations) {
 export function canReveal(allocations, money) {
 	return (
 		totalAllocation(allocations) === money &&
-		allocations.every((value) => Number.isInteger(value) && value >= 0)
+		allocations.every((value) => isValidAllocation(value))
 	);
 }
 
@@ -34,4 +40,46 @@ export function settleAllocation(allocations, money, correctIndex) {
 	const kept = Number(allocations[correctIndex]) || 0;
 
 	return { kept, lost: money - kept };
+}
+
+/**
+ * @typedef {{ id: string, question: string, options: string[], correct: number, difficulty: number }} QuizQuestion
+ */
+
+/**
+ * @param {QuizQuestion[]} bank
+ * @param {number} count
+ * @returns {QuizQuestion[]}
+ */
+export function selectQuestions(bank, count = 10) {
+	const plan = Array.from({ length: count }, (_, index) => {
+		const progress = index / count;
+		return progress < 0.3 ? 1 : progress < 0.7 ? 2 : 3;
+	});
+	/** @type {QuizQuestion[]} */
+	const selected = [];
+	/** @type {Set<string>} */
+	const used = new Set();
+
+	plan.forEach((difficulty) => {
+		const candidates = bank.filter(
+			(question) => question.difficulty === difficulty && !used.has(question.id)
+		);
+		if (candidates.length === 0) return;
+
+		const question = candidates[Math.floor(Math.random() * candidates.length)];
+		selected.push(question);
+		used.add(question.id);
+	});
+
+	const remaining = bank.filter((question) => !used.has(question.id));
+	while (selected.length < count && remaining.length > 0) {
+		const index = Math.floor(Math.random() * remaining.length);
+		const question = remaining.splice(index, 1)[0];
+		if (!question) break;
+		selected.push(question);
+		used.add(question.id);
+	}
+
+	return selected;
 }
