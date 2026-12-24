@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { afterUpdate, onDestroy, onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { questions } from './questions.js';
 	import {
@@ -38,11 +38,15 @@
 	let draggedBlockId = /** @type {number | null} */ (null);
 	let selectedBlockId = /** @type {number | null} */ (null);
 	let dragOverLocation = /** @type {number | null} */ (null);
+	let eliminatedOptions = /** @type {number[]} */ ([]);
+	let tensionTimer = /** @type {ReturnType<typeof setInterval> | null} */ (null);
+	let tensionQuestionId = /** @type {string | null} */ (null);
 
 	$: question = gameQuestions[questionIndex];
 	$: difficultyLabel = question.difficulty === 1 ? 'Fácil' : question.difficulty === 2 ? 'Media' : 'Difícil';
 	$: centralBlocks = blocks.filter((block) => block.location === -1);
 	$: optionBlocks = optionIndexes.map((index) => blocks.filter((block) => block.location === index));
+	$: activeOptions = optionIndexes.filter((index) => !eliminatedOptions.includes(index));
 	$: allocations = optionBlocks.map((option) => option.length * BET_BLOCK);
 	$: totalAllocated = totalAllocation(allocations);
 	$: centralAmount = centralBlocks.length * BET_BLOCK;
@@ -54,15 +58,64 @@
 				? `Has repartido ${totalAllocated - money} € de más`
 				: `Te faltan ${money - totalAllocated} € por repartir`;
 	$: progress = ((questionIndex + (revealed ? 1 : 0)) / gameQuestions.length) * 100;
+	$: statusLabel = `Pregunta ${questionIndex + 1} de ${gameQuestions.length} · ${difficultyLabel}${
+		question.difficulty === 3 && !revealed ? ` · Tensión ${eliminatedOptions.length}/3` : ''
+	}`;
 
 	onMount(() => {
 		gameQuestions = selectQuestions(questions);
 	});
 
+	afterUpdate(() => {
+		if (question.difficulty === 3 && !revealed && !finished && tensionQuestionId !== question.id) {
+			tensionQuestionId = question.id;
+			startTension();
+		} else if ((revealed || finished || question.difficulty !== 3) && tensionTimer) {
+			stopTension();
+		}
+	});
+
+	onDestroy(stopTension);
+
+	function stopTension() {
+		if (tensionTimer !== null) {
+			clearInterval(tensionTimer);
+			tensionTimer = null;
+		}
+	}
+
+	function startTension() {
+		stopTension();
+		if (question.difficulty !== 3 || revealed || finished) return;
+		tensionTimer = setInterval(eliminateIncorrect, 4000);
+	}
+
+	function eliminateIncorrect() {
+		if (revealed || finished || question.difficulty !== 3) {
+			stopTension();
+			return;
+		}
+
+		const candidates = optionIndexes.filter(
+			(index) => index !== question.correct && !eliminatedOptions.includes(index)
+		);
+		if (candidates.length === 0) {
+			stopTension();
+			return;
+		}
+
+		const index = candidates[Math.floor(Math.random() * candidates.length)];
+		eliminatedOptions = [...eliminatedOptions, index];
+		blocks = blocks.map((block) => (block.location === index ? { ...block, location: -1 } : block));
+		selectedBlockId = null;
+
+		if (candidates.length === 1) stopTension();
+	}
+
 	function setEqualAllocation() {
 		if (revealed || finished) return;
 
-		const targets = equalAllocation(money).map((amount) => amount / BET_BLOCK);
+		const targets = equalAllocation(money, activeOptions).map((amount) => amount / BET_BLOCK);
 		const counts = [0, 0, 0, 0];
 
 		blocks = blocks.map((block) => {
@@ -74,7 +127,7 @@
 
 	/** @param {number} index */
 	function betAll(index) {
-		if (!revealed && !finished) {
+		if (!revealed && !finished && !eliminatedOptions.includes(index)) {
 			blocks = blocks.map((block) => ({ ...block, location: index }));
 		}
 	}
@@ -84,7 +137,7 @@
 	 * @param {number} location
 	 */
 	function moveBlock(id, location) {
-		if (revealed || finished) return;
+		if (revealed || finished || (location >= 0 && eliminatedOptions.includes(location))) return;
 		blocks = blocks.map((block) => (block.id === id ? { ...block, location } : block));
 	}
 
@@ -146,6 +199,7 @@
 	function revealAnswer() {
 		if (!canReveal || revealed || finished) return;
 
+		stopTension();
 		const result = settleAllocation(allocations, money, question.correct);
 		const central = document.querySelector('.central-pool');
 		const centralRect = central?.getBoundingClientRect();
@@ -177,6 +231,7 @@
 	function nextQuestion() {
 		if (!revealed) return;
 
+		stopTension();
 		if (money <= 0 || questionIndex === gameQuestions.length - 1) {
 			finished = true;
 			return;
@@ -185,6 +240,8 @@
 		questionIndex += 1;
 		revealed = false;
 		lastResult = null;
+		eliminatedOptions = [];
+		tensionQuestionId = null;
 		blocks = createBlocks(money);
 		returnOrigins = {};
 		selectedBlockId = null;
@@ -193,6 +250,7 @@
 	}
 
 	function restart() {
+		stopTension();
 		gameQuestions = selectQuestions(questions);
 		questionIndex = 0;
 		money = STARTING_MONEY;
@@ -201,6 +259,8 @@
 		revealed = false;
 		finished = false;
 		lastResult = null;
+		eliminatedOptions = [];
+		tensionQuestionId = null;
 		returnOrigins = {};
 		selectedBlockId = null;
 		draggedBlockId = null;
@@ -234,7 +294,7 @@
 		</section>
 	{:else}
 		<div class="game-status">
-			<span>Pregunta {questionIndex + 1} de {gameQuestions.length} · {difficultyLabel}</span>
+			<span>{statusLabel}</span>
 			<strong>{money} €</strong>
 		</div>
 		<div class="progress" aria-hidden="true"><span style="width: {progress}%"></span></div>
@@ -294,6 +354,7 @@
 						class="option"
 						class:correct={revealed && index === question.correct}
 						class:incorrect={revealed && index !== question.correct}
+						class:eliminated={eliminatedOptions.includes(index) && !revealed}
 					>
 						<div class="option-text">
 							<span class="letter">{letters[index]}</span>
@@ -334,7 +395,9 @@
 								{/each}
 							</div>
 
-							{#if !revealed}
+							{#if eliminatedOptions.includes(index) && !revealed}
+								<span class="option-result eliminated-text">Eliminada · bloques devueltos</span>
+							{:else if !revealed}
 								<div class="option-actions">
 									<span>{optionBlocks[index].length * BET_BLOCK} €</span>
 									<button type="button" on:click={() => betAll(index)}>Todo</button>
@@ -639,6 +702,15 @@
 		opacity: 0.65;
 	}
 
+	.option.eliminated {
+		border-color: #475569;
+		opacity: 0.35;
+	}
+
+	.option.eliminated .option-blocks {
+		pointer-events: none;
+	}
+
 	.option-text {
 		display: flex;
 		align-items: center;
@@ -722,6 +794,10 @@
 
 	.correct-text {
 		color: #34d399;
+	}
+
+	.eliminated-text {
+		color: #fca5a5;
 	}
 
 	.game-controls {
