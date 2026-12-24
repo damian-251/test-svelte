@@ -40,7 +40,7 @@
 			href: '/quiz',
 			icon: '💰',
 			title: 'Al Tú: reto del dinero',
-			text: '300 preguntas: arrastra bloques de 50 € a las opciones y conserva lo que aciertes.'
+			text: '500 preguntas, incluidos 200 de videojuegos: arrastra bloques de 50 € y conserva lo que aciertes.'
 		}
 	];
 

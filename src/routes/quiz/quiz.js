@@ -1,13 +1,21 @@
 export const STARTING_MONEY = 1000;
 export const BET_BLOCK = 50;
 
-/** @param {number} money */
-export function equalAllocation(money) {
+/**
+ * @param {number} money
+ * @param {number[]} allowedIndexes
+ */
+export function equalAllocation(money, allowedIndexes = [0, 1, 2, 3]) {
 	const totalBlocks = Math.floor(Math.max(0, money) / BET_BLOCK);
-	const base = Math.floor(totalBlocks / 4);
-	const remainder = totalBlocks % 4;
+	const base = Math.floor(totalBlocks / allowedIndexes.length);
+	const remainder = totalBlocks % allowedIndexes.length;
+	const allocations = [0, 0, 0, 0];
 
-	return [0, 1, 2, 3].map((index) => (base + (index < remainder ? 1 : 0)) * BET_BLOCK);
+	allowedIndexes.forEach((option, index) => {
+		allocations[option] = (base + (index < remainder ? 1 : 0)) * BET_BLOCK;
+	});
+
+	return allocations;
 }
 
 /** @param {number} value */
