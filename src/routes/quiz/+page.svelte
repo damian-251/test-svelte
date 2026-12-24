@@ -598,8 +598,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.35rem;
-		width: 34%;
-		max-height: 43%;
+		width: 32%;
+		height: 40%;
 		padding: 0.5rem;
 		box-sizing: border-box;
 		border: 1px solid #3b82f6;
@@ -610,27 +610,23 @@
 	}
 
 	.option:nth-child(1) {
-		left: 2%;
-		top: 4%;
-		transform: rotate(-2deg);
+		left: 4%;
+		top: 7%;
 	}
 
 	.option:nth-child(2) {
-		right: 2%;
-		top: 4%;
-		transform: rotate(2deg);
+		right: 4%;
+		top: 7%;
 	}
 
 	.option:nth-child(3) {
-		left: 2%;
-		bottom: 4%;
-		transform: rotate(2deg);
+		left: 4%;
+		bottom: 7%;
 	}
 
 	.option:nth-child(4) {
-		right: 2%;
-		bottom: 4%;
-		transform: rotate(-2deg);
+		right: 4%;
+		bottom: 7%;
 	}
 
 	.option.correct {
@@ -646,6 +642,7 @@
 	.option-text {
 		display: flex;
 		align-items: center;
+		flex-shrink: 0;
 		gap: 0.35rem;
 	}
 
@@ -672,6 +669,7 @@
 
 	.option-play {
 		display: grid;
+		flex-shrink: 0;
 		gap: 0.35rem;
 	}
 
@@ -821,13 +819,16 @@
 		}
 
 		.central-pool {
-			width: 30%;
 			padding: 0.35rem;
 		}
 
 		.option {
-			width: 33%;
 			padding: 0.35rem;
+		}
+
+		.pool-header {
+			flex-direction: column;
+			align-items: flex-start;
 		}
 
 		.option-actions button:nth-of-type(2) {
