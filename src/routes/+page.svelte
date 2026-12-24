@@ -35,6 +35,12 @@
 			icon: '✅',
 			title: 'Stores reactivos',
 			text: 'Una lista de tareas con stores, filtros y persistencia local.'
+		},
+		{
+			href: '/quiz',
+			icon: '💰',
+			title: 'Al Tú: reto del dinero',
+			text: 'Diez preguntas y cuatro opciones: reparte tu dinero y conserva lo que aciertes.'
 		}
 	];
 
