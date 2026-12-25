@@ -19,6 +19,12 @@
 
 	const demos = [
 		{
+			href: '/productivity',
+			icon: '⏱️',
+			title: 'Pomodoro, tareas y compra',
+			text: 'Un panel sencillo con temporizador, lista de tareas y lista de la compra.'
+		},
+		{
 			href: '/wordle',
 			icon: '🌍',
 			title: 'Wordle en castellano',
